@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101522" />
+    <meta name="description" content="Assurance Gate brings policy enforcement and audit-ready evidence to AI-authored code changes." />
+    <title>Assurance Gate — AI change control</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#" aria-label="Assurance Gate home">
+          <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 7v8c0 7.1-4.6 12.2-11 14C9.6 27.2 5 22.1 5 15V7l11-4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m11.5 15.8 3.1 3.1 6.3-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="brand-copy"><strong>assurance<span>gate</span></strong><small>AI CHANGE CONTROL</small></span>
+        </a>
+        <div class="workspace-switcher">
+          <span class="workspace-icon">N</span>
+          <span class="workspace-copy"><strong>Northstar Health</strong><small>Enterprise workspace</small></span>
+          <span class="chevron">⌄</span>
+        </div>
+        <p class="nav-label">WORKSPACE</p>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
+          <button class="nav-item" data-view="policies"><span class="nav-icon">◎</span> Policies <span class="nav-count">3</span></button>
+          <button class="nav-item" data-view="receipts"><span class="nav-icon">▤</span> Change receipts <span class="nav-count" id="receipt-count">6</span></button>
+          <button class="nav-item" data-view="integrations"><span class="nav-icon">⌘</span> Integrations</button>
+        </nav>
+        <p class="nav-label nav-label-lower">MANAGE</p>
+        <nav class="main-nav" aria-label="Manage">
+          <button class="nav-item" data-view="team"><span class="nav-icon">♧</span> Team & access</button>
+          <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="support-card"><span class="support-icon">✳</span><strong>Built for your audit.</strong><p>Every AI change. One evidence trail.</p><button id="learn-more">Explore the approach <span>↗</span></button></div>
+          <button class="user-profile"><span class="avatar">AK</span><span class="user-copy"><strong>Alex Kim</strong><small>Platform admin</small></span><span class="profile-more">···</span></button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button>
+          <div class="breadcrumbs"><span>Northstar Health</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-actions"><span class="demo-pill"><i></i> DEMO WORKSPACE</span><button class="icon-button" id="help-button" aria-label="Help">?</button><button class="icon-button notification-button" aria-label="Notifications">♧<i></i></button></div>
+        </header>
+
+        <section class="page-view" id="overview-view">
+          <div class="page-heading">
+            <div><div class="eyebrow"><span class="live-dot"></span> GUARD MODULE <span class="eyebrow-divider">/</span> CONTROL CENTER</div><h1>Good morning, Alex <span class="wave">✳</span></h1><p class="heading-subtitle">A clear view of how AI-authored changes are governed.</p></div>
+            <button class="button button-primary" id="new-policy-button"><span>＋</span> New policy</button>
+          </div>
+
+          <div class="notice-banner"><span class="notice-icon">✳</span><div><strong>Your guardrails are active across the change lifecycle.</strong><p>One policy. Three enforcement points. Evidence ready when you need it.</p></div><button class="text-button" data-navigate="integrations">View integrations <span>→</span></button><button class="dismiss-button" aria-label="Dismiss notice">×</button></div>
+
+          <div class="section-title-row"><div><h2>Policy enforcement</h2><p>One standard, enforced from the first keystroke to production.</p></div><button class="text-button" data-navigate="policies">Manage policies <span>→</span></button></div>
+
+          <div class="enforcement-grid">
+            <article class="enforcement-card">
+              <div class="card-topline"><span class="step-number">01</span><span class="status status-active"><i></i> ACTIVE</span></div>
+              <div class="enforcement-icon icon-agent">⌘</div><h3>Developer's agent</h3><p class="card-description">Managed hooks keep AI coding agents inside your policy.</p>
+              <div class="card-separator"></div><div class="integration-row"><span class="integration-logo claude">✳</span><span><strong>Claude Code</strong><small>Managed hook · v1.4.2</small></span><span class="mini-check">✓</span></div>
+              <div class="integration-row"><span class="integration-logo vscode">▣</span><span><strong>VS Code</strong><small>Policy extension · v1.2.0</small></span><span class="mini-check">✓</span></div>
+              <button class="card-link" data-navigate="integrations">Configure agent controls <span>→</span></button>
+            </article>
+            <article class="enforcement-card">
+              <div class="card-topline"><span class="step-number">02</span><span class="status status-active"><i></i> ACTIVE</span></div>
+              <div class="enforcement-icon icon-pipeline">⎇</div><h3>Merge pipeline</h3><p class="card-description">Required checks block changes until policy passes.</p>
+              <div class="card-separator"></div><div class="pipeline-status"><span class="pipeline-check">✓</span><span><strong>assurance-gate / policy-check</strong><small>Required · 12 repositories</small></span></div>
+              <div class="pipeline-footer"><span class="tiny-green-dot"></span> All checks passing <span class="pipeline-time">Updated 4m ago</span></div>
+              <button class="card-link" data-navigate="integrations">View pipeline setup <span>→</span></button>
+            </article>
+            <article class="enforcement-card">
+              <div class="card-topline"><span class="step-number">03</span><span class="status status-setup"><i></i> SETUP</span></div>
+              <div class="enforcement-icon icon-runtime">⌁</div><h3>Runtime gateway</h3><p class="card-description">Carry the same policy into production AI traffic.</p>
+              <div class="card-separator"></div><div class="gateway-setup"><span class="gateway-icon">↗</span><span><strong>Broadrange AI Gateway</strong><small>Connect gateway to enforce at runtime</small></span></div>
+              <button class="button button-secondary setup-button" data-navigate="integrations">Complete setup <span>→</span></button>
+            </article>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card"><div class="metric-label">AI changes governed <span class="metric-info" title="Changes evaluated by Assurance Gate this month">i</span></div><div class="metric-value">248 <span class="metric-change">↑ 18%</span></div><div class="metric-caption">this month</div><div class="sparkline sparkline-blue"><svg viewBox="0 0 160 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 33 C14 29 18 35 31 25 S51 30 63 19 S84 23 96 14 S114 21 128 10 S146 14 160 3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M0 33 C14 29 18 35 31 25 S51 30 63 19 S84 23 96 14 S114 21 128 10 S146 14 160 3 L160 42 L0 42Z" fill="currentColor" opacity=".07"/></svg></div></article>
+            <article class="metric-card"><div class="metric-label">Policy pass rate <span class="metric-info" title="Percentage of evaluated changes that passed policy">i</span></div><div class="metric-value">96.8<span class="metric-unit">%</span> <span class="metric-change">↑ 2.4%</span></div><div class="metric-caption">last 30 days</div><div class="metric-progress"><span style="width:96.8%"></span></div></article>
+            <article class="metric-card"><div class="metric-label">Human approvals <span class="metric-info" title="Changes with documented human review">i</span></div><div class="metric-value">100<span class="metric-unit">%</span> <span class="metric-change">✓ on target</span></div><div class="metric-caption">every merge accounted for</div><div class="approval-avatars"><span>ML</span><span>JR</span><span>AK</span><span>+8</span></div></article>
+            <article class="metric-card"><div class="metric-label">Evidence records <span class="metric-info" title="Receipts available for audit export">i</span></div><div class="metric-value" id="evidence-total">1,284 <span class="metric-unit">records</span></div><div class="metric-caption">recorded &amp; exportable</div><div class="evidence-stack"><span>JSON</span><span>CSV</span><span>↗</span></div></article>
+          </div>
+
+          <div class="bottom-grid">
+            <section class="panel receipts-panel"><div class="panel-heading"><div><h2>Recent change receipts</h2><p>Audit-ready evidence for every AI-authored change.</p></div><button class="text-button" data-navigate="receipts">View all <span>→</span></button></div><div class="receipt-list" id="recent-receipts"></div></section>
+            <section class="panel policy-panel"><div class="panel-heading"><div><h2>Active policy</h2><p>Applied across all connected repositories.</p></div><span class="status status-active"><i></i> ENFORCED</span></div><div class="active-policy-title"><span class="policy-symbol">◈</span><div><strong>Healthcare Secure SDLC</strong><small>v2.4 · Updated Oct 22, 2025</small></div><button class="more-button" aria-label="More policy options">···</button></div><div class="policy-rule"><span class="rule-check">✓</span><span>Block secrets in code changes</span><span class="rule-enabled">ON</span></div><div class="policy-rule"><span class="rule-check">✓</span><span>Verify package provenance</span><span class="rule-enabled">ON</span></div><div class="policy-rule"><span class="rule-check">✓</span><span>Require human approval</span><span class="rule-enabled">ON</span></div><div class="policy-rule"><span class="rule-check">✓</span><span>Protect tests from modification</span><span class="rule-enabled">ON</span></div><button class="card-link policy-link" data-navigate="policies">View full policy <span>→</span></button></section>
+          </div>
+          <footer class="page-footer"><span>Assurance Gate <span>·</span> Part of Broadrange AI Assurance</span><span>Need a hand? <button id="footer-help">Talk to our team ↗</button></span></footer>
+        </section>
+
+        <section class="page-view alternate-view hidden" id="policies-view">
+          <div class="page-heading"><div><div class="eyebrow">GOVERNANCE <span class="eyebrow-divider">/</span> POLICY LIBRARY</div><h1>Policies</h1><p class="heading-subtitle">Define once, enforce across your AI change lifecycle.</p></div><button class="button button-primary" id="new-policy-button-alt"><span>＋</span> New policy</button></div>
+          <div class="stats-strip"><div><strong>3</strong><span>policies</span></div><div><strong>2</strong><span>enforced</span></div><div><strong>12</strong><span>repositories covered</span></div></div>
+          <div class="policy-library" id="policy-library"></div>
+        </section>
+
+        <section class="page-view alternate-view hidden" id="receipts-view">
+          <div class="page-heading"><div><div class="eyebrow">AUDIT &amp; EVIDENCE <span class="eyebrow-divider">/</span> CHANGE RECORDS</div><h1>Change receipts</h1><p class="heading-subtitle">An audit trail of AI-authored changes and human decisions.</p></div><button class="button button-primary" id="export-all"><span>↓</span> Export evidence</button></div>
+          <div class="receipt-summary"><span><strong>1,284</strong> records in this workspace</span><span class="receipt-summary-separator"></span><span>Latest record <strong>4 minutes ago</strong></span><span class="receipt-summary-spacer"></span><span class="signed-indicator"><i></i> Evidence receipts</span></div>
+          <div class="receipt-toolbar"><label class="search-box"><span>⌕</span><input id="receipt-search" type="search" placeholder="Search PR, repository, or author..." /></label><select id="receipt-filter" aria-label="Filter receipts"><option value="all">All outcomes</option><option value="passed">Passed</option><option value="flagged">Flagged</option></select><button class="button button-secondary" id="export-filtered">↓ <span>Export CSV</span></button></div>
+          <div class="panel full-receipts"><div class="table-wrap"><table><thead><tr><th>CHANGE</th><th>REPOSITORY</th><th>AUTHOR</th><th>POLICY RESULT</th><th>HUMAN REVIEW</th><th>TIME</th><th></th></tr></thead><tbody id="all-receipts"></tbody></table></div><div class="table-footer"><span id="receipt-showing">Showing recent records</span><button id="load-more">Load more <span>↓</span></button></div></div>
+        </section>
+
+        <section class="page-view alternate-view hidden" id="integrations-view">
+          <div class="page-heading"><div><div class="eyebrow">SETUP <span class="eyebrow-divider">/</span> ENFORCEMENT POINTS</div><h1>Integrations</h1><p class="heading-subtitle">Connect each layer to enforce one consistent policy.</p></div><button class="button button-secondary" id="integration-help">Integration guide ↗</button></div>
+          <div class="integration-callout"><span>✳</span><div><strong>One policy. Three layers of protection.</strong><p>Your policy is the source of truth. Connect each enforcement point to carry it from development through runtime.</p></div></div>
+          <div class="integration-cards">
+            <article class="integration-detail"><div class="detail-top"><span class="integration-detail-icon icon-agent">⌘</span><span class="status status-active"><i></i> CONNECTED</span></div><span class="detail-kicker">01 · DEVELOPMENT</span><h2>Developer's agent</h2><p>Distribute a managed hook to Claude Code and IDEs. Enforce secret protection, package provenance, and test integrity before changes leave the developer's machine.</p><div class="connected-list"><div><span class="integration-logo claude">✳</span><span><strong>Claude Code</strong><small>Hook installed · Last sync 4m ago</small></span><span class="mini-check">✓</span></div><div><span class="integration-logo vscode">▣</span><span><strong>VS Code</strong><small>Extension active · Last sync 4m ago</small></span><span class="mini-check">✓</span></div></div><button class="button button-secondary detail-action" data-toast="Setup instructions copied to clipboard">Manage agent hooks →</button></article>
+            <article class="integration-detail"><div class="detail-top"><span class="integration-detail-icon icon-pipeline">⎇</span><span class="status status-active"><i></i> CONNECTED</span></div><span class="detail-kicker">02 · MERGE PIPELINE</span><h2>Required CI check</h2><p>Make the Assurance Gate policy check a branch protection requirement. Changes that don't pass policy or lack human sign-off can't merge.</p><div class="connected-list"><div><span class="repo-logo">⌘</span><span><strong>GitHub Actions</strong><small>12 repositories · Check required</small></span><span class="mini-check">✓</span></div></div><button class="button button-secondary detail-action" data-toast="Pipeline configuration copied to clipboard">View CI configuration →</button></article>
+            <article class="integration-detail integration-pending"><div class="detail-top"><span class="integration-detail-icon icon-runtime">⌁</span><span class="status status-setup"><i></i> NOT CONNECTED</span></div><span class="detail-kicker">03 · RUNTIME</span><h2>AI Gateway</h2><p>Bring your change policy to production AI traffic. Broadrange AI Gateway applies runtime controls and links activity back to change evidence.</p><div class="gateway-connect-box"><span class="gateway-big-icon">↗</span><div><strong>Broadrange AI Gateway</strong><small>Secure runtime enforcement</small></div></div><button class="button button-primary detail-action" id="connect-gateway">Connect gateway →</button></article>
+          </div>
+          <p class="integration-footnote">Integrations shown are a product demonstration. Live connectors require workspace credentials and service configuration.</p>
+        </section>
+
+        <section class="page-view alternate-view hidden" id="team-view"><div class="page-heading"><div><div class="eyebrow">WORKSPACE <span class="eyebrow-divider">/</span> ACCESS</div><h1>Team &amp; access</h1><p class="heading-subtitle">Manage the people responsible for your change controls.</p></div><button class="button button-primary" data-toast="Invite links are available when workspace identity is connected.">＋ Invite member</button></div><div class="panel team-panel"><div class="panel-heading"><div><h2>Workspace members</h2><p>4 members · 3 roles</p></div></div><div class="team-row"><span class="avatar">AK</span><span><strong>Alex Kim</strong><small>alex.kim@northstar.health</small></span><span class="team-role">Platform admin</span><span class="you-tag">YOU</span></div><div class="team-row"><span class="avatar avatar-purple">ML</span><span><strong>Morgan Lee</strong><small>morgan.lee@northstar.health</small></span><span class="team-role">Security reviewer</span></div><div class="team-row"><span class="avatar avatar-orange">JR</span><span><strong>Jordan Rivera</strong><small>jordan.rivera@northstar.health</small></span><span class="team-role">Policy author</span></div><div class="team-row"><span class="avatar avatar-green">SP</span><span><strong>Sam Patel</strong><small>sam.patel@northstar.health</small></span><span class="team-role">Auditor</span></div></div></section>
+        <section class="page-view alternate-view hidden" id="settings-view"><div class="page-heading"><div><div class="eyebrow">WORKSPACE <span class="eyebrow-divider">/</span> CONFIGURATION</div><h1>Settings</h1><p class="heading-subtitle">Configure workspace defaults and evidence retention.</p></div></div><div class="settings-grid"><div class="panel settings-panel"><h2>Workspace details</h2><label>Workspace name<input value="Northstar Health" /></label><label>Evidence retention<select><option>7 years</option><option>3 years</option><option>1 year</option></select></label><div class="settings-inline"><div><strong>Export notifications</strong><small>Notify workspace admins when evidence is exported.</small></div><button class="toggle active" aria-label="Toggle export notifications"></button></div><div class="settings-inline"><div><strong>Require human approval</strong><small>Block merge until a designated reviewer approves.</small></div><button class="toggle active" aria-label="Toggle human approval"></button></div><button class="button button-primary" data-toast="Workspace settings saved">Save changes</button></div><div class="panel settings-panel"><h2>Evidence integrity</h2><p class="settings-description">Receipts in this demo contain representative evidence fields. Cryptographic signing and immutable storage require connected production services.</p><div class="integrity-row"><span>Receipt format</span><strong>JSON · CSV</strong></div><div class="integrity-row"><span>Retention policy</span><strong>7 years</strong></div><div class="integrity-row"><span>Signing service</span><span class="status status-setup"><i></i> NOT CONFIGURED</span></div></div></div></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop hidden" id="policy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal"><button class="modal-close" id="modal-close" aria-label="Close dialog">×</button><div class="eyebrow">POLICY BUILDER</div><h2 id="modal-title">Create a policy</h2><p>Set a name and choose the controls for this policy.</p><form id="policy-form"><label class="form-label">Policy name<input name="name" required maxlength="60" placeholder="e.g. Secure AI Change Policy" /></label><label class="form-label">Description<textarea name="description" rows="2" placeholder="What changes should this policy govern?"></textarea></label><div class="form-label">Enforce these rules<div class="rule-toggle"><span><strong>Block secrets in code changes</strong><small>Prevent credentials from entering source.</small></span><input type="checkbox" name="secrets" checked /></div><div class="rule-toggle"><span><strong>Verify package provenance</strong><small>Flag unverified or suspicious dependencies.</small></span><input type="checkbox" name="packages" checked /></div><div class="rule-toggle"><span><strong>Require human approval</strong><small>Require a named reviewer before merge.</small></span><input type="checkbox" name="approval" checked /></div><div class="rule-toggle"><span><strong>Protect tests from modification</strong><small>Flag changes that weaken test coverage.</small></span><input type="checkbox" name="tests" checked /></div></div><div class="modal-actions"><button type="button" class="button button-secondary" id="cancel-policy">Cancel</button><button type="submit" class="button button-primary">Create policy</button></div></form></div></div>
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
