@@ -10,27 +10,129 @@ const SECRET_PATTERNS = [
 const UNSUPPORTED_MANIFESTS = /^(?:pyproject\.toml|Pipfile|Pipfile\.lock|poetry\.lock|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|pom\.xml|build\.gradle(?:\.kts)?|Gemfile(?:\.lock)?|composer\.json)$/i;
 
 const ASSERTION_CALL = /\b(?:expect|assert(?:\.[A-Za-z]+)*|assertThat)\s*\(/;
+// Applied to code only (string contents and comments blanked out), so text such as
+// "it.skip(" inside a string or a comment is not treated as a skipped test.
+const SKIP_OR_ONLY = [
+  /\.(?:skip|only)\s*\(/i,                                          // it.skip(, test.only(, describe.skip(, t.skip(
+  /\b(?:xit|xdescribe|xtest|fit|fdescribe)\s*\(/,                    // xit(, xdescribe(, xtest(, fit(, fdescribe(
+  /\b(?:skip|only)\s*:\s*(?!(?:false|0|null|undefined)\b)\S/        // { skip: true }, { only: true }, { skip: "reason" }
+];
+
+// Masks one line: comments are blanked and string contents replaced by spaces (quote
+// characters and template ${...} expressions are kept as code). state.mode carries
+// block comments and template strings across lines; state.templates tracks nested
+// ${...} expressions. Returns uncertain: true when the masking cannot be trusted:
+// a "/" in code (a regex literal or division), a backtick inside a block comment, or
+// a quoted string left open at the end of the line (quotes never carry over).
+function maskNonCode(source, state) {
+  let out = "";
+  let uncertain = false;
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (state.mode === "block") {
+      if (char === "*" && next === "/") {
+        state.mode = "code";
+        out += "  ";
+        index++;
+      } else {
+        if (char === "`") uncertain = true;
+        out += " ";
+      }
+    } else if (state.mode === "code") {
+      if (char === "/" && next === "/") {
+        out += " ".repeat(source.length - index);
+        break;
+      }
+      if (char === "/" && next === "*") {
+        state.mode = "block";
+        out += "  ";
+        index++;
+        continue;
+      }
+      if (char === "/") uncertain = true;
+      const depth = state.templates.length - 1;
+      if (char === "'" || char === '"' || char === "`") {
+        state.mode = char;
+      } else if (char === "{" && depth >= 0) {
+        state.templates[depth] += 1;
+      } else if (char === "}" && depth >= 0) {
+        if (state.templates[depth] === 0) {
+          state.templates.pop();
+          state.mode = "`";
+        } else {
+          state.templates[depth] -= 1;
+        }
+      }
+      out += char;
+    } else if (char === "\\") {
+      out += next === undefined ? " " : "  ";
+      index++;
+    } else if (char === state.mode) {
+      state.mode = "code";
+      out += char;
+    } else if (state.mode === "`" && char === "$" && next === "{") {
+      state.templates.push(0);
+      state.mode = "code";
+      out += "${";
+      index++;
+    } else {
+      out += " ";
+    }
+  }
+  if (state.mode === "'" || state.mode === '"') {
+    state.mode = "code";
+    uncertain = true;
+  }
+  return { code: out, uncertain };
+}
 
 // Walks a unified diff and yields each added or removed line with its line number
 // in the new file. A removed line has no new-file line, so it is placed on the
 // new-file line just before it (or line 1), which always exists for annotations.
+// Each added line also gets code: the line with strings and comments masked. The
+// masking fails closed: code is the raw line when the masking cannot be trusted
+// (see maskNonCode), from the first uncertain line to the end of its hunk, for lines
+// that start inside a template string or ${...}, and, when a hunk ends inside a
+// template string or block comment, for every added line from where it opened.
 function changedLines(patch) {
   if (!patch) return [];
   const changes = [];
   let newLine = 1;
+  const startHunk = () => ({ state: { mode: "code", templates: [] }, uncertain: false, openedAt: null, added: [] });
+  const finishHunk = hunk => {
+    if (hunk.openedAt === null) return;
+    for (const change of hunk.added.slice(hunk.openedAt)) change.code = change.text.slice(1);
+  };
+  const scan = (hunk, content) => {
+    const startsInTemplate = hunk.state.mode === "`" || hunk.state.templates.length > 0;
+    const { code, uncertain } = maskNonCode(content, hunk.state);
+    if (uncertain) hunk.uncertain = true;
+    const open = hunk.state.mode !== "code" || hunk.state.templates.length > 0;
+    if (!open) hunk.openedAt = null;
+    else if (hunk.openedAt === null) hunk.openedAt = hunk.added.length;
+    return hunk.uncertain || startsInTemplate ? content : code;
+  };
+  let hunk = startHunk();
   for (const text of patch.split("\n")) {
-    const hunk = text.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
-    if (hunk) {
-      newLine = Number(hunk[1]);
+    const header = text.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (header) {
+      finishHunk(hunk);
+      hunk = startHunk();
+      newLine = Number(header[1]);
     } else if (text.startsWith("+") && !text.startsWith("+++")) {
-      changes.push({ kind: "added", text, line: newLine });
+      const change = { kind: "added", text, code: scan(hunk, text.slice(1)), line: newLine };
+      changes.push(change);
+      hunk.added.push(change);
       newLine += 1;
     } else if (text.startsWith("-") && !text.startsWith("---")) {
       changes.push({ kind: "removed", text, line: Math.max(1, newLine - 1) });
     } else if (!text.startsWith("\\")) {
+      scan(hunk, text.slice(1));
       newLine += 1;
     }
   }
+  finishHunk(hunk);
   return changes;
 }
 
@@ -53,7 +155,7 @@ function evaluatePolicy({ files, reviews, author, packageChanges, approvedPackag
         if (SECRET_PATTERNS.some(pattern => pattern.test(change.text))) {
           secretFindings.push({ rule: "secret_detection", file: file.filename, line: change.line, detail: "A possible credential was detected in an added line. Secret values are not included in this report." });
         }
-        if (isTestFile && /\.(?:skip|only)\s*\(/i.test(change.text)) {
+        if (isTestFile && SKIP_OR_ONLY.some(pattern => pattern.test(change.code))) {
           integrityFindings.push({ rule: "test_integrity", file: file.filename, line: change.line, detail: "A test was changed to use a skip/only modifier." });
         }
       } else if (isTestFile && ASSERTION_CALL.test(change.text)) {
