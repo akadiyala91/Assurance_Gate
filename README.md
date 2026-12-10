@@ -1,4 +1,4 @@
-# Assurance Gate (ag-test: clean change, rerun)
+# Assurance Gate
 
 A dependency-free browser MVP for the Guard module of Broadrange AI Assurance. It demonstrates a policy control center for AI-authored code changes, with enforcement points for a developer's agent, the merge pipeline, and a runtime AI gateway.
 
