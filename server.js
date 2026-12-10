@@ -332,8 +332,8 @@ function checkOutput(report) {
   const text = report.checks.map(item => `### ${item.name}: ${item.conclusion}\n${item.summary}${item.findings.length ? `\n${item.findings.map(finding => `- ${finding.file ? `${finding.file}: ` : ""}${finding.detail}`).join("\n")}` : ""}`).join("\n\n");
   const annotations = report.findings.filter(item => item.file).slice(0, 50).map(item => ({
     path: item.file,
-    start_line: 1,
-    end_line: 1,
+    start_line: item.line || 1,
+    end_line: item.line || 1,
     annotation_level: "failure",
     message: item.detail
   }));
@@ -579,7 +579,19 @@ function serveStatic(request, response, pathname) {
   response.end(request.method === "HEAD" ? undefined : content);
 }
 
-async function handleWebhookRequest(request, response) {
+function recordDelivery(deliveryId) {
+  const store = readStore();
+  if (!store.deliveries.includes(deliveryId)) store.deliveries.push(deliveryId);
+  store.deliveries = store.deliveries.slice(-5000);
+  writeStore(store);
+}
+
+function createWebhookHandler(processEvent = processPullRequest) {
+  // Deliveries being processed right now. A delivery ID is written to the store
+  // only after processing finishes and its receipt is saved, so this set stops a
+  // redelivery that arrives in the meantime from being processed twice.
+  const inFlightDeliveries = new Set();
+  return async function handleWebhookRequest(request, response) {
   const configuration = getConfiguration();
   if (request.method !== "POST" || request.url !== "/webhooks/github") {
     sendJson(response, 404, { error: "Not found." });
@@ -605,13 +617,10 @@ async function handleWebhookRequest(request, response) {
     const event = request.headers["x-github-event"];
     if (typeof deliveryId !== "string" || deliveryId.length > 100) throw new HttpError(400, "Missing or invalid GitHub delivery ID.");
     const store = readStore();
-    if (store.deliveries.includes(deliveryId)) {
+    if (store.deliveries.includes(deliveryId) || inFlightDeliveries.has(deliveryId)) {
       sendJson(response, 202, { accepted: true, duplicate: true });
       return;
     }
-    store.deliveries.push(deliveryId);
-    store.deliveries = store.deliveries.slice(-5000);
-    writeStore(store);
 
     const supportedEvent = event === "pull_request"
       ? ["opened", "synchronize", "reopened", "ready_for_review", "review_requested", "edited"].includes(payload.action)
@@ -623,17 +632,21 @@ async function handleWebhookRequest(request, response) {
       return;
     }
 
+    inFlightDeliveries.add(deliveryId);
     sendJson(response, 202, { accepted: true, processed: true });
-    setImmediate(() => {
-      processPullRequest(repository, payload, deliveryId).catch(error => {
-        console.error(`Could not persist the audit receipt for GitHub delivery ${deliveryId}.`, error);
-      });
-    });
+    return new Promise(resolve => setImmediate(resolve))
+      .then(() => processEvent(repository, payload, deliveryId))
+      .then(() => recordDelivery(deliveryId))
+      .catch(error => {
+        console.error(`Could not process GitHub delivery ${deliveryId}; it was not recorded, so a redelivery will be processed.`, error);
+      })
+      .finally(() => inFlightDeliveries.delete(deliveryId));
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     if (status === 500) console.error("GitHub webhook processing failed.", error);
     sendJson(response, status, { error: error.message || "Unexpected webhook error." });
   }
+  };
 }
 
 function createServer(handler) {
@@ -650,7 +663,7 @@ if (require.main === module) {
   const adminPort = Number(process.env.PORT || 8000);
   const webhookPort = Number(process.env.WEBHOOK_PORT || 8001);
   const adminServer = createServer(handleAdminRequest);
-  const webhookServer = createServer(handleWebhookRequest);
+  const webhookServer = createServer(createWebhookHandler());
   adminServer.listen(adminPort, "127.0.0.1", () => console.log(`Assurance Gate dashboard: http://127.0.0.1:${adminPort}`));
   webhookServer.listen(webhookPort, "127.0.0.1", () => console.log(`GitHub webhook receiver: http://127.0.0.1:${webhookPort}/webhooks/github`));
   const shutdown = () => {
@@ -662,9 +675,11 @@ if (require.main === module) {
 }
 
 module.exports = {
+  checkOutput,
   createAppJwt,
   createInstallationToken,
   createServer,
+  createWebhookHandler,
   getConfiguration,
   isReceiptSignatureValid,
   signReceipt,
