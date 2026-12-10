@@ -90,3 +90,71 @@ test("records the new-file line number of each finding", () => {
   assert.equal(lineOf("test_integrity", "src/other.test.js"), 20);
   assert.equal(JSON.stringify(result).includes(fakeKey), false);
 });
+
+function testIntegrityFindings(addedLines) {
+  const patch = `@@ -1,1 +1,${addedLines.length + 1} @@\n const test = require("node:test");\n${addedLines.map(line => `+${line}`).join("\n")}`;
+  const result = evaluatePolicy({ ...baseInput, files: [{ filename: "src/example.test.js", patch }] });
+  return result.findings.filter(item => item.rule === "test_integrity");
+}
+
+test("does not flag skip/only text inside strings, comments or a skip: false option", () => {
+  const cases = [
+    [`const patch = "+it.skip('works', () => {})";`],
+    [`const other = 'test.only("works")';`],
+    ["const template = `describe.skip(${name})`;"],
+    [`const escaped = "say \\"it.skip(\\" here";`],
+    [`// it.skip("flaky", () => {});`],
+    [`/* test.only("works") */ const value = 1;`],
+    ["/**", ` * Example: it.skip("works", () => {});`, " */"],
+    [`test("works", { skip: false }, () => {});`]
+  ];
+  for (const lines of cases) {
+    assert.deepEqual(testIntegrityFindings(lines), [], `should not flag: ${lines.join(" / ")}`);
+  }
+});
+
+test("still flags real skip/only calls, skip/only options and xit/xdescribe", () => {
+  const cases = [
+    [`it.skip("works", () => {});`],
+    [`test.only("works", () => {});`],
+    [`describe.skip("suite", () => {});`],
+    [`test("works", { skip: true }, () => {});`],
+    [`test("works", { only: true }, () => {});`],
+    [`test("works", { skip: "flaky on CI" }, () => {});`],
+    [`test("works", {`, `  skip: "flaky on CI"`, `}, () => {});`],
+    [`xit("works", () => {});`],
+    [`xdescribe("suite", () => {});`],
+    [`fit("works", () => {});`],
+    [`fdescribe("suite", () => {});`],
+    [`it.skip("works", () => {}); // see "ticket 12"`],
+    [`const label = "it.skip("; test.only(label, () => {});`]
+  ];
+  for (const lines of cases) {
+    assert.equal(testIntegrityFindings(lines).length > 0, true, `should flag: ${lines.join(" / ")}`);
+  }
+});
+
+test("fails closed when a regex literal, open template or open comment could hide a real skip", () => {
+  // Added lines start at new-file line 2 (line 1 is a context line).
+  const cases = [
+    { name: "regex with a backtick, skip on the same line", lines: ["const re = /`/; it.skip(\"works\", () => {});"], skipLines: [2] },
+    { name: "regex with a backtick, skip on a later line", lines: ["const re = /`/;", "it.skip(\"works\", () => {});"], skipLines: [3] },
+    { name: "regex with a backtick, skip on a later line, backtick closed after it", lines: ["const re = /`/;", "it.skip(\"works\", () => {});", "const close = \"`\";"], skipLines: [3] },
+    { name: "regex with a double quote, skip on the same line", lines: ["const re = /\"/; it.skip(\"works\", () => {});"], skipLines: [2] },
+    { name: "regex with a double quote, skip on a later line", lines: ["const re = /\"/;", "it.skip(\"works\", () => {});"], skipLines: [3] },
+    { name: "regex with a double quote, quotes rebalanced by a trailing comment", lines: ["const re = /\"/; it.skip('works', () => {}); // \""], skipLines: [2] },
+    { name: "regex with a single quote, skip on the same line", lines: ["const re = /'/; test.only(\"works\", () => {});"], skipLines: [2] },
+    { name: "regex with a quote, skip two lines later", lines: ["const re = /'/;", "const value = 1;", "describe.skip(\"suite\", () => {});"], skipLines: [4] },
+    { name: "template ${...} with a backtick inside", lines: ["const a = `${\"`\"}`;", "it.skip(\"works\", () => {});", "const b = `${\"`\"}`;"], skipLines: [3] },
+    { name: "template left open at the end of the hunk", lines: ["const text = `", "it.skip(\"works\", () => {});"], skipLines: [3] },
+    { name: "block comment left open at the end of the hunk", lines: ["/*", "it.skip(\"works\", () => {});"], skipLines: [3] },
+    { name: "hunk starts inside a template opened above it", lines: ["`;", "it.skip(\"works\", () => {});", "const reopen = `"], skipLines: [3] },
+    { name: "hunk starts inside a block comment opened above it", lines: ["end of comment */", "it.skip(\"works\", () => {});"], skipLines: [3] }
+  ];
+  for (const { name, lines, skipLines } of cases) {
+    const flagged = testIntegrityFindings(lines).map(item => item.line);
+    for (const line of skipLines) {
+      assert.equal(flagged.includes(line), true, `${name}: line ${line} not flagged (flagged: ${JSON.stringify(flagged)})`);
+    }
+  }
+});
