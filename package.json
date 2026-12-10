@@ -1,0 +1,13 @@
+{
+  "name": "assurance-gate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local GitHub App policy-check and audit-receipt service for Assurance Gate",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
