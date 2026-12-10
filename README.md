@@ -23,5 +23,3 @@ Then open `http://localhost:8000`.
 ## Demonstration boundary
 
 This is a front-end demonstration with illustrative, in-memory workspace data. It does not install agent hooks, run CI policy checks, connect to a gateway, persist newly created policies, or cryptographically sign or immutably store receipts. Exported evidence explicitly identifies itself as demonstration data and does not claim cryptographic signature verification. Production enforcement requires authenticated service integrations, a policy compiler, identity and approval verification, a signing service, and durable audit storage.
-
-Test fixture (fake, not a real credential): AKIAZZZZFAKETEST0000
