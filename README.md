@@ -7,6 +7,7 @@ Assurance Gate is a local-first GitHub App integration scaffold for policy check
 Use Node.js 22 or newer:
 
 ```sh
+Fake test key (not a real credential): AKIAZZZZLINECHECK000
 npm start
 ```
 
