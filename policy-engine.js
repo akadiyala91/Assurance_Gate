@@ -9,9 +9,29 @@ const SECRET_PATTERNS = [
 ];
 const UNSUPPORTED_MANIFESTS = /^(?:pyproject\.toml|Pipfile|Pipfile\.lock|poetry\.lock|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|pom\.xml|build\.gradle(?:\.kts)?|Gemfile(?:\.lock)?|composer\.json)$/i;
 
-function addedLines(patch) {
+const ASSERTION_CALL = /\b(?:expect|assert(?:\.[A-Za-z]+)*|assertThat)\s*\(/;
+
+// Walks a unified diff and yields each added or removed line with its line number
+// in the new file. A removed line has no new-file line, so it is placed on the
+// new-file line just before it (or line 1), which always exists for annotations.
+function changedLines(patch) {
   if (!patch) return [];
-  return patch.split("\n").filter(line => line.startsWith("+") && !line.startsWith("+++"));
+  const changes = [];
+  let newLine = 1;
+  for (const text of patch.split("\n")) {
+    const hunk = text.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (hunk) {
+      newLine = Number(hunk[1]);
+    } else if (text.startsWith("+") && !text.startsWith("+++")) {
+      changes.push({ kind: "added", text, line: newLine });
+      newLine += 1;
+    } else if (text.startsWith("-") && !text.startsWith("---")) {
+      changes.push({ kind: "removed", text, line: Math.max(1, newLine - 1) });
+    } else if (!text.startsWith("\\")) {
+      newLine += 1;
+    }
+  }
+  return changes;
 }
 
 function check(name, passed, summary, findings = []) {
@@ -27,20 +47,17 @@ function evaluatePolicy({ files, reviews, author, packageChanges, approvedPackag
   const integrityFindings = [];
 
   for (const file of files) {
-    for (const line of addedLines(file.patch)) {
-      if (SECRET_PATTERNS.some(pattern => pattern.test(line))) {
-        secretFindings.push({ rule: "secret_detection", file: file.filename, detail: "A possible credential was detected in an added line. Secret values are not included in this report." });
-      }
-      if (TEST_FILE.test(file.filename) && /\.(?:skip|only)\s*\(/i.test(line)) {
-        integrityFindings.push({ rule: "test_integrity", file: file.filename, detail: "A test was changed to use a skip/only modifier." });
-      }
-    }
-
-    if (TEST_FILE.test(file.filename) && file.patch) {
-      for (const line of file.patch.split("\n")) {
-        if (line.startsWith("-") && !line.startsWith("---") && /\b(?:expect|assert|assertThat)\s*\(/.test(line)) {
-          integrityFindings.push({ rule: "test_integrity", file: file.filename, detail: "An assertion was removed from a test." });
+    const isTestFile = TEST_FILE.test(file.filename);
+    for (const change of changedLines(file.patch)) {
+      if (change.kind === "added") {
+        if (SECRET_PATTERNS.some(pattern => pattern.test(change.text))) {
+          secretFindings.push({ rule: "secret_detection", file: file.filename, line: change.line, detail: "A possible credential was detected in an added line. Secret values are not included in this report." });
         }
+        if (isTestFile && /\.(?:skip|only)\s*\(/i.test(change.text)) {
+          integrityFindings.push({ rule: "test_integrity", file: file.filename, line: change.line, detail: "A test was changed to use a skip/only modifier." });
+        }
+      } else if (isTestFile && ASSERTION_CALL.test(change.text)) {
+        integrityFindings.push({ rule: "test_integrity", file: file.filename, line: change.line, detail: "An assertion was removed from a test." });
       }
     }
   }

@@ -63,3 +63,30 @@ test("requires manual review for direct URL requirements and identifies npm lock
     { ecosystem: "npm", name: "@scope/lib", version: "1.2.3", source: "https://registry.npmjs.org/@scope/lib/-/lib.tgz", integrity: "sha512-test" }
   ]);
 });
+
+test("flags removed assert.* calls as weakened tests", () => {
+  for (const removed of ["assert.equal(value, 1);", "assert.deepStrictEqual(actual, expected);", "t.assert.ok(value);"]) {
+    const result = evaluatePolicy({
+      ...baseInput,
+      files: [{ filename: "src/example.test.js", patch: `@@ -1,3 +1,2 @@\n test("works", () => {\n-  ${removed}\n });` }]
+    });
+    assert.equal(result.findings.some(item => item.rule === "test_integrity"), true, `removed line: ${removed}`);
+  }
+});
+
+test("records the new-file line number of each finding", () => {
+  const fakeKey = "AKIA" + "Z".repeat(16);
+  const result = evaluatePolicy({
+    ...baseInput,
+    files: [
+      { filename: "src/app.js", patch: `@@ -10,3 +10,4 @@\n const a = 1;\n-const b = 2;\n+const b = 3;\n+const key = "${fakeKey}";\n const c = 4;` },
+      { filename: "src/example.test.js", patch: "@@ -5,2 +5,2 @@\n describe(\"suite\", () => {\n-  it(\"works\", () => {});\n+  it.skip(\"works\", () => {});" },
+      { filename: "src/other.test.js", patch: "@@ -20,3 +20,2 @@\n test(\"works\", () => {\n-  assert.equal(1, 1);\n });" }
+    ]
+  });
+  const lineOf = (rule, file) => result.findings.find(item => item.rule === rule && item.file === file)?.line;
+  assert.equal(lineOf("secret_detection", "src/app.js"), 12);
+  assert.equal(lineOf("test_integrity", "src/example.test.js"), 6);
+  assert.equal(lineOf("test_integrity", "src/other.test.js"), 20);
+  assert.equal(JSON.stringify(result).includes(fakeKey), false);
+});

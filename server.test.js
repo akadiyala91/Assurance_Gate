@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const {
+  checkOutput,
   createAppJwt,
   isReceiptSignatureValid,
   signReceipt,
@@ -39,4 +40,20 @@ test("signs receipts and detects modifications", () => {
 
   assert.equal(isReceiptSignatureValid(receipt, secret), true);
   assert.equal(isReceiptSignatureValid({ ...receipt, conclusion: "failure" }, secret), false);
+});
+
+test("check-run annotations use each finding's line number", () => {
+  const output = checkOutput({
+    conclusion: "failure",
+    checks: [],
+    findings: [
+      { rule: "secret_detection", file: "src/app.js", line: 27, detail: "A possible credential was detected in an added line." },
+      { rule: "package_provenance", file: "package.json", detail: "Package is not approved." },
+      { rule: "human_approval", file: null, detail: "No approval." }
+    ]
+  });
+  assert.deepEqual(output.annotations.map(item => [item.path, item.start_line, item.end_line]), [
+    ["src/app.js", 27, 27],
+    ["package.json", 1, 1]
+  ]);
 });
