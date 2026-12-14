@@ -2,6 +2,8 @@
 
 Assurance Gate is a local-first GitHub App integration scaffold for policy checks and audit receipts on AI-authored code changes. The dashboard and service use Node.js built-ins only.
 
+New here? Read the [user guide](docs/USER_GUIDE.md) for setup, daily use, reading results and troubleshooting.
+
 ## Run locally
 
 Use Node.js 22 or newer:
